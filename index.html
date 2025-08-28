@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DropTime — вход</title>
+  <meta name="theme-color" content="#0b1120" />
+  <style>
+    :root{ --bg:#0b1120; --panel:#0f172a; --fg:#e5edff; --muted:#9fb0d3; --a:#7aa2ff; --b:#18e1a5; --danger:#ff6b6b; }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:radial-gradient(60% 60% at 70% 20%, #142756 0%, #0b1120 60%); color:var(--fg); font:16px/1.5 system-ui,-apple-system,Segoe UI,Inter,Roboto,Arial; display:flex; align-items:center; justify-content:center}
+    .wrap{width:min(560px,96vw); padding:14px}
+    .card{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:22px; padding:18px 18px 22px; text-align:center; box-shadow:0 16px 34px rgba(0,0,0,.35); backdrop-filter:blur(6px)}
+    h1{margin:6px 0 8px; font-size:34px; letter-spacing:.3px; background:linear-gradient(90deg,var(--a),var(--b)); -webkit-background-clip:text; background-clip:text; color:transparent}
+    .muted{color:var(--muted)}
+    .row{display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
+    .btn{padding:12px 16px; border-radius:12px; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.06); color:var(--fg); font-weight:800; cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,var(--a),var(--b)); color:#041018; border:none}
+    .btn.ghost{background:transparent}
+    .field{display:flex; gap:8px; margin:8px 0; justify-content:center}
+    input{padding:12px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:var(--fg); min-width:240px}
+    .price{font-size:22px; font-weight:900; margin:6px 0 10px}
+    .hr{height:1px; background:rgba(255,255,255,.16); margin:12px 0}
+    .toast{position:fixed; inset:auto 0 20px 0; display:flex; justify-content:center; pointer-events:none}
+    .toast span{background:rgba(0,0,0,.6); color:#fff; padding:10px 14px; border-radius:12px; font-weight:800}
+    .hidden{display:none}
+    /* GAME STYLES (like v2) */
+    .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:10px 0 16px}
+    .stat{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:10px}
+    .stat .label{font-size:12px; color:var(--muted)}
+    .stat .val{font-size:22px; font-weight:800}
+    .tapwrap{position:relative; display:flex; align-items:center; justify-content:center; margin:8px 0 14px}
+    .tapbtn{ width:min(380px,88vw); aspect-ratio:1/1; border-radius:50%; border:none; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; color:#051119; font-weight:900; font-size:clamp(22px,8vw,44px);
+      background: radial-gradient(circle at 35% 30%, #bfe0ff 0%, #7aa2ff 40%, #4b6adf 85%); box-shadow: inset 0 -18px 36px rgba(0,0,0,.25), 0 22px 60px rgba(80,120,255,.38); transition: transform .06s ease, filter .08s ease; position:relative; overflow:hidden}
+    .tapbtn:active{ transform: scale(.97); filter:brightness(.98) }
+    .tapbtn::after{ content:\"\"; position:absolute; inset:-15%; border-radius:50%; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.25), transparent 60%); animation: pulse 2.4s ease-in-out infinite; pointer-events:none}
+    @keyframes pulse{0%,100%{opacity:.2; transform:scale(1)} 50%{opacity:.45; transform:scale(1.05)}}
+    .ring{position:absolute; width:90%; aspect-ratio:1/1; border-radius:50%; pointer-events:none; top:50%; left:50%; transform:translate(-50%,-50%)}
+    .controls{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:8px}
+    select{padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.06); color:var(--fg)}
+    .footer{margin-top:12px; font-size:12px; color:var(--muted)}
+    .bump{animation:bump .22s ease} @keyframes bump{from{transform:scale(1.15)} to{transform:scale(1)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- PAYWALL / LANDING -->
+    <div id="gate" class="card">
+      <h1>DropTime ⏳</h1>
+      <div class="muted">Мини‑дропы на время. Честно, азартно, без доната.</div>
+      <div class="price">Доступ: <span style="background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent">2.99 USD / 30 дней</span></div>
+      <div class="row">
+        <button class="btn primary" id="buy">Купить доступ</button>
+        <button class="btn" id="enterCode">Активировать код</button>
+        <button class="btn ghost" id="demo">Демо 10 секунд</button>
+      </div>
+      <div id="codeBox" class="field hidden">
+        <input id="code" placeholder="Введи код доступа (например, VIP-1234)" />
+        <button class="btn" id="apply">ОК</button>
+      </div>
+      <div class="hr"></div>
+      <div class="muted" style="font-size:13px">Покупка происходит через Telegram Payments. Мы не храним карты. Хранится только срок доступа и твой Telegram‑ID.</div>
+    </div>
+
+    <!-- GAME -->
+    <div id="game" class="card hidden">
+      <h1>DropTime</h1>
+      <div class="muted">10 секунд. Тапай. Забери дроп.</div>
+      <div class="stats">
+        <div class="stat"><div class="label">Счёт</div><div class="val" id="score">0</div></div>
+        <div class="stat"><div class="label">Таймер</div><div class="val" id="timer">10</div></div>
+        <div class="stat"><div class="label">Рекорд</div><div class="val" id="best">0</div></div>
+      </div>
+      <div class="tapwrap">
+        <canvas id="ring" class="ring"></canvas>
+        <button id="tap" class="tapbtn">DROP</button>
+      </div>
+      <div class="controls">
+        <button class="btn" id="reset">Сброс</button>
+        <button class="btn primary" id="start">Старт</button>
+        <select id="mode">
+          <option value="sprint">Спринт 10 сек</option>
+          <option value="marathon">Марафон 60 сек</option>
+          <option value="endless">Без таймера</option>
+        </select>
+      </div>
+      <div class="footer">🛡 Анти‑чит включён. Рекорд хранится только в браузере. <span id="back" style="cursor:pointer;text-decoration:underline">← к оплате</span></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden><span></span></div>
+
+<script>
+  // === Telegram API (optional) ===
+  (function(){ const s=document.createElement('script'); s.src='https://telegram.org/js/telegram-web-app.js'; s.onload=()=>{ try{Telegram.WebApp.ready(); Telegram.WebApp.expand();}catch(e){} }; document.head.appendChild(s); })();
+
+  const els = {
+    gate: document.getElementById('gate'),
+    game: document.getElementById('game'),
+    buy:  document.getElementById('buy'),
+    enterCode: document.getElementById('enterCode'),
+    codeBox: document.getElementById('codeBox'),
+    code: document.getElementById('code'),
+    apply: document.getElementById('apply'),
+    demo: document.getElementById('demo'),
+    back: document.getElementById('back'),
+    toast: document.getElementById('toast'),
+    // game els
+    score: document.getElementById('score'),
+    timer: document.getElementById('timer'),
+    best: document.getElementById('best'),
+    tap: document.getElementById('tap'),
+    start: document.getElementById('start'),
+    reset: document.getElementById('reset'),
+    mode: document.getElementById('mode'),
+    ring: document.getElementById('ring'),
+  };
+
+  function showToast(t){ els.toast.querySelector('span').textContent=t; els.toast.hidden=false; clearTimeout(els.toast._t); els.toast._t=setTimeout(()=> els.toast.hidden=true, 1500); }
+  function haptic(type='light'){ try{ Telegram.WebApp.HapticFeedback.impactOccurred(type); }catch(e){} }
+
+  // === ACCESS CONTROL ===
+  const ACCESS_KEY = 'droptime_access_until'; // timestamp ms when access ends
+  const BEST_KEY   = 'droptime_best_v3';
+
+  function hasAccess(){
+    const ts = Number(localStorage.getItem(ACCESS_KEY)||0);
+    return ts && Date.now() < ts;
+  }
+  function grantAccess(days=30){
+    const until = Date.now() + days*24*3600*1000;
+    localStorage.setItem(ACCESS_KEY, String(until));
+  }
+
+  // Pre-fill from URL (e.g., ?code=VIP-1234 or ?paid=true)
+  const params = new URLSearchParams(location.search);
+  if (params.get('paid')==='true'){ grantAccess(30); }
+  const codeParam = params.get('code');
+  if (codeParam){ localStorage.setItem('droptime_last_code', codeParam); }
+
+  function showGame(){ els.gate.classList.add('hidden'); els.game.classList.remove('hidden'); setupGame(); }
+  function showGate(){ els.game.classList.add('hidden'); els.gate.classList.remove('hidden'); }
+
+  if (hasAccess()){ showGame(); }
+
+  // Buy: open invoice LINK (placeholder). Replace with real link from createInvoiceLink.
+  els.buy.addEventListener('click', ()=>{
+    // If opened inside Telegram, developer can use Telegram.WebApp.openInvoice(link)
+    // For now, just open placeholder link or show instruction
+    const invoiceLink = params.get('invoice') || 'https://t.me/your_bot?start=buy_droptime';
+    try{
+      if (Telegram && Telegram.WebApp && Telegram.WebApp.openInvoice){
+        Telegram.WebApp.openInvoice(invoiceLink, (status)=>{
+          if (status==='paid'){ grantAccess(30); showGame(); showToast('Оплата успешна. Доступ открыт.'); }
+          else { showToast('Статус оплаты: ' + status); }
+        });
+      } else {
+        window.open(invoiceLink, '_blank');
+        showToast('После оплаты вернись — доступ откроется автоматически');
+      }
+    }catch(e){
+      window.open(invoiceLink, '_blank');
+    }
+  });
+
+  els.enterCode.addEventListener('click', ()=>{ els.codeBox.classList.toggle('hidden'); });
+  els.apply.addEventListener('click', ()=>{
+    const code = (els.code.value||'').trim().toUpperCase();
+    // Simple demo validation: VIP-XXXX (any 4+ chars) grants 30 days; DEMO grants 1 day
+    if (/^VIP-[A-Z0-9]{4,}$/i.test(code)){ grantAccess(30); showGame(); showToast('Код активирован: 30 дней'); haptic('medium'); }
+    else if (code==='DEMO'){ grantAccess(1); showGame(); showToast('Демо доступ: 24 часа'); }
+    else { showToast('Неверный код'); haptic('light'); }
+  });
+
+  els.demo.addEventListener('click', ()=>{ showGame(); showToast('Демо-режим без сохранения доступа'); });
+
+  els.back.addEventListener('click', ()=>{ showGate(); });
+
+  // === GAME (like v2) ===
+  let state = { running:false, score:0, leftMs:10000, mode:'sprint', lastTap:0, intervals:[], blockedUntil:0, tapsWindow:[] };
+  function setMode(m){ state.mode=m; if(m==='endless'){ state.leftMs=Infinity; els.timer.textContent='∞'; } if(m==='sprint'){ state.leftMs=10000; els.timer.textContent=10; } if(m==='marathon'){ state.leftMs=60000; els.timer.textContent=60; } drawRing(); }
+  function reset(){ state.score=0; els.score.textContent=0; state.running=false; cancelAnimationFrame(loopId); setMode(els.mode.value); }
+  function start(){ if(state.running) return; setMode(els.mode.value); state.running=true; lastTs=performance.now(); loop(); }
+  function tap(){
+    const now=performance.now(); if(now<state.blockedUntil){ showToast('Анти‑чит: пауза '+Math.ceil((state.blockedUntil-now)/1000)+'с'); return; }
+    if(document.hidden) return;
+    const MIN_INTERVAL=60; const interval=now-state.lastTap;
+    if(state.lastTap && interval<MIN_INTERVAL){ showToast('Слишком быстро 😅'); state.intervals.push(interval); if(state.intervals.length>20) state.intervals.shift(); const fastBurst=state.intervals.slice(-5).every(v=>v<MIN_INTERVAL); if(fastBurst){state.blockedUntil=now+1500; showToast('Анти‑чит: троттлинг 1.5с');} return; }
+    const WINDOW_MS=1000, MAX_IN_WINDOW=15; state.tapsWindow=state.tapsWindow.filter(t=>now-t<WINDOW_MS); if(state.tapsWindow.length>=MAX_IN_WINDOW){ state.blockedUntil=now+1500; showToast('Анти‑чит: лимит CPS'); return;} state.tapsWindow.push(now);
+    if(state.lastTap){ state.intervals.push(interval); if(state.intervals.length>20) state.intervals.shift(); const s=state.intervals.slice(-10); if(s.length>=8){ const avg=s.reduce((a,b)=>a+b,0)/s.length; const sd=Math.sqrt(s.reduce((x,v)=>x+Math.pow(v-avg,2),0)/s.length); if(avg<120 && sd<3){ state.blockedUntil=now+3000; showToast('Анти‑клик: блок 3с'); return; } } }
+    if(!state.running) start(); if(!state.running) return;
+    state.lastTap=now; state.score++; els.score.textContent=state.score; els.score.classList.remove('bump'); void els.score.offsetWidth; els.score.classList.add('bump'); haptic('light');
+  }
+  let lastTs=0, loopId=0;
+  function loop(){ loopId=requestAnimationFrame(loop); const now=performance.now(); const dt=now-lastTs; lastTs=now; if(!state.running) return; if(state.mode!=='endless'){ state.leftMs-=dt; if(state.leftMs<=0){ finish(); } else { els.timer.textContent=Math.ceil(state.leftMs/1000); drawRing(); } } }
+  function finish(){ state.running=false; cancelAnimationFrame(loopId); els.timer.textContent='0'; drawRing(); const best=Number(localStorage.getItem(BEST_KEY)||0); if(state.score>best){ localStorage.setItem(BEST_KEY,String(state.score)); els.best.textContent=state.score; showToast('🎉 Новый рекорд: '+state.score); } else { showToast('Финиш! Счёт: '+state.score); } }
+  function drawRing(){ const c=els.ring, ctx=c.getContext('2d'); const size=Math.min(c.parentElement.clientWidth*0.9,480); c.width=size; c.height=size; ctx.clearRect(0,0,size,size); const cx=size/2, cy=size/2, r=size/2-6; ctx.lineWidth=8; ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); if(state.mode==='endless') return; let total=state.mode==='sprint'?10000:60000; const frac=Math.max(0,state.leftMs/total); const start=-Math.PI/2, end=start+Math.PI*2*frac; const g=ctx.createLinearGradient(0,0,size,0); g.addColorStop(0,'#7aa2ff'); g.addColorStop(1,'#18e1a5'); ctx.strokeStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r,start,end,false); ctx.stroke(); }
+  function setupGame(){ els.best.textContent = Number(localStorage.getItem(BEST_KEY) || 0); reset(); els.mode.addEventListener('change', ()=>{ const run=state.running; reset(); if(run) start(); }); els.tap.addEventListener('click', tap); els.start.addEventListener('click', start); els.reset.addEventListener('click', reset); window.addEventListener('keydown', (e)=>{ if(e.code==='Space'){ e.preventDefault(); tap(); } if(e.code==='Enter'){ e.preventDefault(); start(); } if(e.code==='Escape'){ e.preventDefault(); reset(); } }); }
+</script>
+</body>
+</html>
